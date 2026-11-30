@@ -88,13 +88,13 @@ describe("custom subdomains", () => {
 	});
 
 	it("rejects labels that look like generated tunnel ids", async () => {
-		const response = await createAt("abcdefghijkm", "203.0.113.56");
+		const response = await createAt("abcdefghijkmnpqr", "203.0.113.56");
 		expect(response.status).toBe(400);
 		expect(await response.json()).toMatchObject({ error: expect.stringContaining("generated tunnel id") });
 	});
 
 	it("rejects upstream-prefixed generated tunnel labels", async () => {
-		const response = await createAt("codex-abcdefghijkm", "203.0.113.64");
+		const response = await createAt("codex-abcdefghijkmnpqr", "203.0.113.64");
 		expect(response.status).toBe(400);
 	});
 

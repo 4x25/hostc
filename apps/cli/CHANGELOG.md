@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.2.0
+
+- Protocol version 6: when the server closes a tunnel because it reached a usage or duration limit
+  (close code `4002`), the CLI now prints the reason and exits instead of reconnecting or opening a
+  replacement tunnel.
+- Server-side per-tunnel limits (`apps/server/src/limits.ts`) now protect the public service against
+  WebSocket proxy abuse while keeping generous HTTP and local-dev quotas, with `TUNNEL_LIMITS`
+  override support for self-hosted deployments.
+
+## 2.1.4
+
+- `Origin` and `Referer` headers are now rewritten only when they match the tunnel's exact origin,
+  leaving prefix-similar domains untouched.
+- Updated `hostc codex`'s web client to Solid 2.0 and fixed disclosure state sync; updated `ws` to
+  8.23.0.
+
 ## 2.1.3
 
 No code changes. The npm page lists every option and the exact minimum Node.js version, 22.1.

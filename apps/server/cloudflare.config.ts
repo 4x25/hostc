@@ -3,13 +3,13 @@ import { env } from "node:process";
 import { bindings, defineConfig, defineWorker, exports, triggers } from "cf/config";
 
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+import { CREATE_RATE_LIMIT } from "./src/limits.ts";
 
 const worker = defineWorker({
 	name: "hostc-tunnel",
 	entrypoint,
-	compatibilityDate: "2026-10-30",
-	// Without it request.signal never fires, and a visitor who gives up keeps the local request running.
-	compatibilityFlags: ["enable_request_signal"],
+	// 2026-11-17+ enables Request.signal by default (no compatibilityFlags needed).
+	compatibilityDate: "2026-11-27",
 	workersDev: false,
 	// Declare the existing SQLite namespace when switching from migration history.
 	exports: {
@@ -27,12 +27,13 @@ export default defineConfig(({ mode }) => {
 			...worker,
 			env: {
 				TUNNEL_DOMAIN: bindings.text(tunnelDomain),
+				TUNNEL_LIMITS: bindings.text(env.TUNNEL_LIMITS ?? ""),
 				TOKEN_SECRET: bindings.secret(),
 				TUNNEL: bindings.durableObject({ worker, exportName: "Tunnel" }),
 				ERRORS: bindings.analyticsEngineDataset({ name: "hostc_errors" }),
 				CREATE_LIMIT: bindings.rateLimit({
 					namespace: "1001",
-					simple: { limit: 20, period: 60 },
+					simple: { limit: CREATE_RATE_LIMIT.limit, period: CREATE_RATE_LIMIT.period },
 				}),
 			},
 			// Explicit zones are required by accounts with SSL for SaaS.
@@ -42,10 +43,11 @@ export default defineConfig(({ mode }) => {
 						triggers.fetch({ pattern: `*.${tunnelDomain}/*`, zone: env.TUNNEL_ZONE ?? tunnelDomain }),
 					]
 				: [],
-			// Every switch is explicit: an omitted one falls back to Cloudflare's default (logs on).
+			// Every switch is explicit: an omitted one falls back to Cloudflare's default (invocation logs on).
+			// Keep invocationLogs off so only explicit structured warning/error logs and uncaught errors are ingested.
 			observability: {
-				enabled: false,
-				logs: { enabled: false, invocationLogs: false },
+				enabled: true,
+				logs: { enabled: true, invocationLogs: false, persist: true, headSamplingRate: 1 },
 				traces: { enabled: false },
 				issues: { enabled: true },
 			},
